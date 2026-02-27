@@ -1,0 +1,72 @@
+| 02_statistical_analysis.spl
+| Statistical Analysis Queries for Security Log Analysis
+
+|=================================================================|
+
+| Query 1: Average port by protocol
+|===================================
+
+action=blocked 
+| stats avg(port) as avg_port, median(port) as median_port, perc95(port) as p95_port by protocol
+| sort -avg_port
+
+|=================================================================|
+
+| Query 2: Total attack volume calculation
+|=========================================
+
+action=blocked 
+| stats sum(bytes_transferred) as total_bytes, count as total_events by source_ip
+| sort -total_bytes
+
+|=================================================================|
+
+| Query 3: Unique value counting (dc function)
+|=============================================
+
+action=blocked 
+| stats dc(port) as unique_ports, dc(source_ip) as unique_attackers by reason
+
+|=================================================================|
+
+| Query 4: Standard deviation for pattern analysis
+|==================================================
+
+action=blocked 
+| stats avg(port) as avg_port, stdev(port) as port_stdev, count by source_ip
+| where stdev > 0
+
+|=================================================================|
+
+| Query 5: Percentile analysis for SLA monitoring
+|=================================================
+
+action=blocked 
+| stats perc95(bytes_transferred) as p95_bytes, perc50(bytes_transferred) as median_bytes, count by reason
+| sort -p95_bytes
+
+|=================================================================|
+
+| Query 6: Multi-dimensional aggregation
+|=======================================
+
+action=blocked 
+| stats count by reason, protocol, port
+| sort -count
+
+|=================================================================|
+
+| Query 7: Risk scoring based on attack frequency
+|================================================
+
+action=blocked 
+| stats count as attacks, dc(port) as unique_ports, values(protocol) as protocols by source_ip
+| where attacks > 10
+| eval risk_score = attacks * unique_ports
+| eval risk_level = case(
+    risk_score > 1000, "Critical",
+    risk_score > 500, "High",
+    risk_score > 100, "Medium",
+    1==1, "Low"
+)
+| sort -risk_score

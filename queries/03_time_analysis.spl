@@ -1,0 +1,78 @@
+| 03_time_analysis.spl
+| Time-Based Analysis Queries for Security Log Analysis
+
+|=================================================================|
+
+| Query 1: Attack timeline with timechart
+|=========================================
+
+action=blocked 
+| timechart span=1h count by reason
+
+|=================================================================|
+
+| Query 2: Attack duration calculation
+|=====================================
+
+action=blocked 
+| stats earliest(_time) as first_seen, latest(_time) as last_seen, 
+       duration=latest-earliest as attack_duration by source_ip
+| where attack_duration > 0
+| sort -attack_duration
+
+|=================================================================|
+
+| Query 3: Hourly attack distribution
+|=====================================
+
+action=blocked 
+| eval hour = strftime(_time, "%H")
+| stats count by hour
+| sort hour
+
+|=================================================================|
+
+| Query 4: Day of week analysis
+|===============================
+
+action=blocked 
+| eval day_of_week = strftime(_time, "%A")
+| stats count by day_of_week
+
+|=================================================================|
+
+| Query 5: Temporal pattern detection
+|====================================
+
+action=blocked 
+| timechart span=15m count by protocol
+
+|=================================================================|
+
+| Query 6: Time-based outlier detection
+|======================================
+
+action=blocked 
+| timechart span=1h count as hourly_count
+| stats avg(hourly_count) as avg_count, stdev(hourly_count) as std_count
+| eval threshold = avg_count + (2 * std_count)
+| where hourly_count > threshold
+
+|=================================================================|
+
+| Query 7: Attack trend analysis
+|================================
+
+action=blocked 
+| timechart span=6h count as attack_count
+| trendline sma(3) as trend
+
+|=================================================================|
+
+| Query 8: Time-based risk scoring
+|==================================
+
+action=blocked 
+| eval hour = strftime(_time, "%H")
+| eval is_business_hours = if(hour >= 9 AND hour <= 17, "Business Hours", "Off-Hours")
+| stats count by is_business_hours, reason

@@ -1,0 +1,93 @@
+<dashboard version="1.1">
+  <label>Security Monitoring Dashboard</label>
+  <description>Comprehensive security event monitoring and threat analysis</description>
+  
+  <row>
+    <panel>
+      <title>Attack Overview</title>
+      <chart>
+        <title>Total Blocked Events by Attack Type</title>
+        <search>
+          <query>action=blocked | stats count by reason | sort -count</query>
+          <earliest>-24h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="chartType">pie</option>
+        <option name="height">300</option>
+      </chart>
+    </panel>
+    
+    <panel>
+      <title>Top Attacking IPs</title>
+      <table>
+        <title>Most Active Threat Actors</title>
+        <search>
+          <query>action=blocked | stats count as attacks, dc(port) as unique_ports by source_ip | sort -attacks | head 10</query>
+          <earliest>-24h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="height">300</option>
+      </table>
+    </panel>
+  </row>
+  
+  <row>
+    <panel>
+      <title>Attack Timeline</title>
+      <chart>
+        <title>Blocked Events Over Time</title>
+        <search>
+          <query>action=blocked | timechart span=1h count by attack_type</query>
+          <earliest>-24h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="chartType">line</option>
+        <option name="height">250</option>
+      </chart>
+    </panel>
+  </row>
+  
+  <row>
+    <panel>
+      <title>Protocol Distribution</title>
+      <chart>
+        <title>Events by Protocol</title>
+        <search>
+          <query>action=blocked | stats count by protocol</query>
+          <earliest>-24h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="chartType">bar</option>
+        <option name="height">200</option>
+      </chart>
+    </panel>
+    
+    <panel>
+      <title>Most Targeted Ports</title>
+      <table>
+        <title>Top 10 Targeted Ports</title>
+        <search>
+          <query>action=blocked | stats count by port, protocol | sort -count | head 10</query>
+          <earliest>-24h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="height">200</option>
+      </table>
+    </panel>
+  </row>
+  
+  <row>
+    <panel>
+      <title>Risk Score Analysis</title>
+      <table>
+        <title>High-Risk IP Addresses</title>
+        <search>
+          <query>action=blocked | stats count as attacks, dc(port) as unique_ports by source_ip | eval risk_score = attacks * unique_ports | where risk_score > 50 | sort -risk_score</query>
+          <earliest>-24h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="height">250</option>
+      </table>
+    </panel>
+  </row>
+</dashboard>

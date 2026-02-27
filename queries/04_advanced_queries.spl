@@ -1,0 +1,113 @@
+| 04_advanced_queries.spl
+| Advanced Queries for Security Log Analysis
+
+|=================================================================|
+
+| Query 1: High-Risk IP Detection
+|=================================
+
+action=blocked 
+| stats count as attacks, dc(port) as unique_ports, values(protocol) as protocols by source_ip
+| where attacks > 50
+| eval risk_score = attacks * 10
+| eval risk_level = case(
+    risk_score > 1000, "🔴 Critical",
+    risk_score > 500, "🟡 High",
+    1==1, "🟢 Medium"
+)
+| sort -risk_score
+
+|=================================================================|
+
+| Query 2: Port Scanning Detection
+|=================================
+
+action=blocked 
+| stats dc(port) as ports_scanned, count as attempts by source_ip
+| where ports_scanned > 5
+| eval scan_type = case(
+    ports_scanned > 20, "Mass Port Scan",
+    ports_scanned > 10, "Aggressive Scan",
+    1==1, "Basic Scan"
+)
+| sort -ports_scanned
+
+|=================================================================|
+
+| Query 3: Multi-Protocol Attack Detection
+|==========================================
+
+action=blocked 
+| stats dc(protocol) as protocol_count, dc(port) as unique_ports, count as total_events by source_ip
+| where protocol_count > 1
+| eval attack_sophistication = case(
+    protocol_count >= 3, "Very High",
+    protocol_count == 2, "High",
+    1==1, "Medium"
+)
+| sort -total_events
+
+|=================================================================|
+
+| Query 4: Anomalous Port Activity Detection
+|=============================================
+
+action=blocked 
+| stats dc(port) as unique_ports, dc(protocol) as protocols, count as total_events by source_ip
+| eval anomaly_score = unique_ports * protocols
+| where anomaly_score > 3
+| sort -anomaly_score
+
+|=================================================================|
+
+| Query 5: Threat Intelligence Correlation
+|===========================================
+
+action=blocked 
+| lookup threat_intel_ips ip as source_ip OUTPUT threat_category, reputation
+| where reputation = "malicious" OR reputation = "suspicious"
+| stats count by threat_category, source_ip
+
+|=================================================================|
+
+| Query 6: Geographic Attack Pattern Analysis
+|=============================================
+
+action=blocked 
+| iplocation source_ip
+| stats count by Country, City
+| where Country != ""
+| sort -count
+
+|=================================================================|
+
+| Query 7: Advanced Risk Scoring with Multiple Factors
+|======================================================
+
+action=blocked 
+| stats count as attack_count, 
+       dc(port) as port_diversity, 
+       dc(protocol) as protocol_variety by source_ip
+| eval attack_volume_score = attack_count * 0.5
+| eval port_score = port_diversity * 0.3
+| eval protocol_score = protocol_variety * 0.2
+| eval total_risk_score = attack_volume_score + port_score + protocol_score
+| eval risk_category = case(
+    total_risk_score > 20, "Critical",
+    total_risk_score > 10, "High",
+    total_risk_score > 5, "Medium",
+    1==1, "Low"
+)
+| sort -total_risk_score
+
+|=================================================================|
+
+| Query 8: Attack Chain Detection
+|=================================
+
+action=blocked 
+| sort _time
+| streamstats window=5 current=f by source_ip
+| where reason != previous(reason)
+| stats dc(reason) as attack_chain_length by source_ip
+| where attack_chain_length > 2

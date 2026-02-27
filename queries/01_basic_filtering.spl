@@ -1,0 +1,53 @@
+| 01_basic_filtering.spl
+| Basic Filtering Queries for Security Log Analysis
+
+|=================================================================|
+
+| Query 1: Filter blocked events only
+|=====================================
+
+index=security_logs action=blocked
+| stats count by source_ip, reason
+
+|=================================================================|
+
+| Query 2: Filter by specific attack type
+|=========================================
+
+index=security_logs action=blocked reason="Suspicious Traffic"
+| stats count by source_ip
+
+|=================================================================|
+
+| Query 3: Filter by protocol (TCP/UDP)
+|=======================================
+
+index=security_logs action=blocked protocol=TCP
+| stats count by source_ip, port
+
+|=================================================================|
+
+| Query 4: Filter by time range
+|===============================
+
+index=security_logs action=blocked 
+| where _time >= relative_time(now(), "-24h")
+| stats count by reason
+
+|=================================================================|
+
+| Query 5: Filter by port range
+|==============================
+
+index=security_logs action=blocked 
+| where port >= 20 AND port <= 100
+| stats count by port, protocol
+
+|=================================================================|
+
+| Query 6: Exclude specific IPs (whitelist)
+|===========================================
+
+index=security_logs action=blocked 
+| where NOT source_ip IN ("192.168.1.100", "10.0.0.1")
+| stats count by source_ip
